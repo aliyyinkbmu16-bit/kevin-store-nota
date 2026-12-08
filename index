@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kasir & Cetak Nota - KEVIN STORE</title>
+  <style>
+    :root {
+      --primary: #1e293b;
+      --accent: #0f766e;
+      --bg: #f1f5f9;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: #0f172a; }
+    .container {
+      max-width: 1050px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .container { grid-template-columns: 1fr; } }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      border: 1px solid #e2e8f0;
+    }
+    h2 { margin: 0 0 14px; font-size: 18px; color: var(--primary); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 520px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      background: #fff;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(15,118,110,0.15); }
+
+    .preset-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .preset-btn {
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 20px;
+      padding: 5px 11px; font-size: 12px; cursor: pointer; color: #334155;
+    }
+    .preset-btn:hover { background: #e2e8f0; }
+
+    .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    button.btn {
+      padding: 11px 14px; border: none; border-radius: 7px; font-size: 14px;
+      font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-save { background: var(--accent); color: #fff; grid-column: span 2; }
+    .btn-save:hover { background: #0d655e; }
+    .btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-print { background: var(--primary); color: #fff; }
+    .btn-print:hover { background: #0f172a; }
+    .btn-reset { background: #e2e8f0; color: #1e293b; }
+
+    .alert {
+      padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 12px; display: none;
+    }
+    .alert.success { background: #dcfce7; color: #166534; border: 1px solid #86efac; display: block; }
+    .alert.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; display: block; }
+
+    .nota-wrapper { background: #fff; padding: 14px; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .nota-box {
+      width: 100%;
+      border: 2px solid #1e293b;
+      padding: 16px 18px;
+      background: #fff;
+      color: #000;
+    }
+    .nota-kop { text-align: center; border-bottom: 2px solid #1e293b; padding-bottom: 10px; margin-bottom: 12px; }
+    .nota-kop h1 { margin: 0; font-size: 20px; letter-spacing: 1px; font-weight: 800; }
+    .nota-kop .desc { font-size: 11.5px; font-weight: 600; margin-top: 3px; line-height: 1.35; }
+    .nota-kop .addr { font-size: 10.5px; color: #334155; margin-top: 4px; line-height: 1.3; }
+
+    .nota-meta { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #64748b; font-size: 12.5px; }
+    .row-item { display: flex; justify-content: space-between; margin-bottom: 5px; gap: 10px; }
+    .row-item .lbl { color: #334155; white-space: nowrap; }
+    .row-item .val { font-weight: 600; text-align: right; word-break: break-word; }
+
+    .nota-details { padding-bottom: 8px; border-bottom: 1px solid #1e293b; margin-bottom: 10px; font-size: 12.5px; }
+    .nota-total {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 15px; font-weight: 800; padding: 6px 0; border-bottom: 2px solid #1e293b;
+    }
+    .nota-status {
+      display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700;
+      padding: 7px 0; border-bottom: 1px dashed #64748b;
+    }
+    .nota-footer { text-align: center; margin-top: 14px; font-size: 12px; line-height: 1.4; }
+    .nota-footer strong { display: block; font-size: 13px; }
+
+    .recent-box { margin-top: 16px; }
+    .recent-box select { font-size: 13px; }
+
+    @media print {
+      @page { size: A5 portrait; margin: 8mm; }
+      body { background: #fff; padding: 0; margin: 0; }
+      .no-print { display: none !important; }
+      .container { display: block; max-width: 100%; }
+      .nota-wrapper { border: none; padding: 0; box-shadow: none; }
+      .nota-box { border: 2px solid #000; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card no-print">
+    <h2>Input Transaksi & Nota — KEVIN STORE</h2>
+    <div id="alertBox" class="alert"></div>
+
+    <label>Pilih Cepat Layanan / Preset Admin:</label>
+    <div class="preset-bar">
+      <button type="button" class="preset-btn" onclick="applyPreset('Tagihan WiFi Bulanan', 4000)">WiFi Bulanan (+4rb)</button>
+      <button type="button" class="preset-btn" onclick="applyPreset('Token Listrik PLN', 3000)">Token PLN (+3rb)</button>
+      <button type="button" class="preset-btn" onclick="applyPreset('Tagihan Listrik Pascabayar', 3500)">Listrik Pasca (+3,5rb)</button>
+      <button type="button" class="preset-btn" onclick="applyPreset('Top Up E-Wallet / Transfer', 3000)">Top Up / Transfer (+3rb)</button>
+      <button type="button" class="preset-btn" onclick="applyPreset('Pulsa & Paket Data', 2000)">Pulsa / Data (+2rb)</button>
+      <button type="button" class="preset-btn" onclick="applyPreset('BPJS Kesehatan', 3000)">BPJS (+3rb)</button>
+    </div>
+
+    <form id="notaForm" onsubmit="handleSave(event)">
+      <div class="grid-2">
+        <div class="form-group">
+          <label>No. Nota (Otomatis / Bisa Diedit)</label>
+          <input type="text" id="noNota" required oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Tanggal Transaksi</label>
+          <input type="date" id="tanggal" required oninput="updatePreview()">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Kepada (Nama Pelanggan)</label>
+          <input type="text" id="kepada" placeholder="Contoh: Bpk. Ahmad" required oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Layanan / Item</label>
+          <input type="text" id="layananItem" placeholder="Contoh: Tagihan WiFi Bulanan" required oninput="updatePreview()">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>No. Pelanggan / ID / Tujuan (Opsional)</label>
+          <input type="text" id="noPelangganId" placeholder="Contoh: 123456789012" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Atas Nama Akun / Meteran (Opsional)</label>
+          <input type="text" id="atasNama" placeholder="Contoh: Ahmad Hidayat" oninput="updatePreview()">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Periode / Keterangan (Opsional)</label>
+          <input type="text" id="periodeKet" placeholder="Contoh: Desember 2026" oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Status Pembayaran</label>
+          <select id="status" onchange="updatePreview()">
+            <option value="LUNAS">LUNAS</option>
+            <option value="DP">DP</option>
+            <option value="BELUM LUNAS">BELUM LUNAS</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Nominal Tagihan / Harga (Rp)</label>
+          <input type="number" id="nominalTagihan" value="0" min="0" required oninput="updatePreview()">
+        </div>
+        <div class="form-group">
+          <label>Biaya Admin (Rp)</label>
+          <input type="number" id="biayaAdmin" value="0" min="0" required oninput="updatePreview()">
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button type="submit" id="btnSave" class="btn btn-save">Simpan ke Google Sheets</button>
+        <button type="button" class="btn btn-print" onclick="window.print()">Cetak Nota / Simpan PDF</button>
+        <button type="button" class="btn btn-reset" onclick="resetForm()">Transaksi Baru</button>
+      </div>
+    </form>
+
+    <div class="recent-box">
+      <label>Muat Ulang / Cetak Ulang 10 Nota Terakhir:</label>
+      <select id="recentSelect" onchange="loadSelectedRecent()">
+        <option value="">-- Memuat riwayat transaksi... --</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="nota-wrapper">
+    <div class="nota-box" id="notaArea">
+      <div class="nota-kop">
+        <h1>KEVIN STORE</h1>
+        <div class="desc">
+          Pembayaran Tagihan & Layanan Digital<br>
+          Penyedia Produk & Kebutuhan Pelanggan
+        </div>
+        <div class="addr">Kp. Warunglahang, Desa Nagrog, Kecamatan Cicalengka, Kabupaten Bandung</div>
+      </div>
+
+      <div class="nota-meta">
+        <div class="row-item"><span class="lbl">No. Nota</span><span class="val" id="pNoNota">-</span></div>
+        <div class="row-item"><span class="lbl">Tanggal</span><span class="val" id="pTanggal">-</span></div>
+        <div class="row-item"><span class="lbl">Kepada</span><span class="val" id="pKepada">-</span></div>
+      </div>
+
+      <div class="nota-details">
+        <div class="row-item"><span class="lbl">Layanan / Item</span><span class="val" id="pLayanan">-</span></div>
+        <div class="row-item"><span class="lbl">No. Pelanggan / ID</span><span class="val" id="pId">-</span></div>
+        <div class="row-item"><span class="lbl">Atas Nama</span><span class="val" id="pAtasNama">-</span></div>
+        <div class="row-item"><span class="lbl">Periode / Ket.</span><span class="val" id="pPeriode">-</span></div>
+        <div class="row-item"><span class="lbl">Nominal / Tagihan</span><span class="val" id="pNominal">Rp 0</span></div>
+        <div class="row-item"><span class="lbl">Biaya Admin</span><span class="val" id="pAdmin">Rp 0</span></div>
+      </div>
+
+      <div class="nota-total">
+        <span>TOTAL BAYAR</span>
+        <span id="pTotal">Rp 0</span>
+      </div>
+
+      <div class="nota-status">
+        <span>Status Pembayaran</span>
+        <span id="pStatus">LUNAS</span>
+      </div>
+
+      <div class="nota-footer">
+        <strong>Terima Kasih</strong>
+        Atas Kepercayaan Anda
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwIPzHZxdYkIgGp9PJTuYDpzlehTect655zKAZikERVyBo1RrFiiTxXGHyPtlydAL57/exec";
+
+  let recentNotesCache = [];
+  let latestAutoNoNota = '';
+
+  function formatRupiah(num) {
+    return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+  }
+
+  function formatTanggalIndo(isoDate) {
+    if (!isoDate) return '-';
+    const parts = isoDate.split('-');
+    if (parts.length !== 3) return isoDate;
+    const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    return parseInt(parts[2], 10) + ' ' + bulan[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
+  }
+
+  function setTodayDate() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    document.getElementById('tanggal').value = `${y}-${m}-${d}`;
+  }
+
+  function applyPreset(namaLayanan, adminFee) {
+    document.getElementById('layananItem').value = namaLayanan;
+    document.getElementById('biayaAdmin').value = adminFee;
+    updatePreview();
+  }
+
+  function updatePreview() {
+    const nominal = Number(document.getElementById('nominalTagihan').value) || 0;
+    const admin = Number(document.getElementById('biayaAdmin').value) || 0;
+    const total = nominal + admin;
+
+    document.getElementById('pNoNota').textContent = document.getElementById('noNota').value || '-';
+    document.getElementById('pTanggal').textContent = formatTanggalIndo(document.getElementById('tanggal').value);
+    document.getElementById('pKepada').textContent = document.getElementById('kepada').value || '-';
+    document.getElementById('pLayanan').textContent = document.getElementById('layananItem').value || '-';
+    document.getElementById('pId').textContent = document.getElementById('noPelangganId').value.trim() || '-';
+    document.getElementById('pAtasNama').textContent = document.getElementById('atasNama').value.trim() || '-';
+    document.getElementById('pPeriode').textContent = document.getElementById('periodeKet').value.trim() || '-';
+    document.getElementById('pNominal').textContent = formatRupiah(nominal);
+    document.getElementById('pAdmin').textContent = formatRupiah(admin);
+    document.getElementById('pTotal').textContent = formatRupiah(total);
+    document.getElementById('pStatus').textContent = document.getElementById('status').value;
+  }
+
+  function showAlert(msg, type) {
+    const box = document.getElementById('alertBox');
+    box.textContent = msg;
+    box.className = 'alert ' + type;
+    setTimeout(() => { box.className = 'alert'; }, 5000);
+  }
+
+  function populateRecentDropdown(notes) {
+    recentNotesCache = notes || [];
+    const sel = document.getElementById('recentSelect');
+    sel.innerHTML = '<option value="">-- Pilih nota lama untuk cetak ulang --</option>';
+    recentNotesCache.forEach((n, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = `${n.noNota} | ${n.kepada} - ${n.layananItem} (${formatRupiah(n.totalBayar)})`;
+      sel.appendChild(opt);
+    });
+  }
+
+  function loadSelectedRecent() {
+    const idx = document.getElementById('recentSelect').value;
+    if (idx === '') return;
+    const n = recentNotesCache[idx];
+    document.getElementById('noNota').value = n.noNota;
+    document.getElementById('tanggal').value = n.tanggal;
+    document.getElementById('kepada').value = n.kepada;
+    document.getElementById('layananItem').value = n.layananItem;
+    document.getElementById('noPelangganId').value = n.noPelangganId;
+    document.getElementById('atasNama').value = n.atasNama;
+    document.getElementById('periodeKet').value = n.periodeKet;
+    document.getElementById('nominalTagihan').value = n.nominalTagihan;
+    document.getElementById('biayaAdmin').value = n.biayaAdmin;
+    document.getElementById('status').value = n.status;
+    updatePreview();
+  }
+
+  function resetForm() {
+    document.getElementById('notaForm').reset();
+    setTodayDate();
+    if (latestAutoNoNota) document.getElementById('noNota').value = latestAutoNoNota;
+    document.getElementById('nominalTagihan').value = 0;
+    document.getElementById('biayaAdmin').value = 0;
+    document.getElementById('recentSelect').value = '';
+    updatePreview();
+  }
+
+  async function refreshInitialData() {
+    try {
+      const res = await fetch(WEB_APP_URL);
+      const data = await res.json();
+      if (data.status === 'success') {
+        latestAutoNoNota = data.nextNoNota;
+        if (!document.getElementById('kepada').value) {
+          document.getElementById('noNota').value = data.nextNoNota;
+          updatePreview();
+        }
+        populateRecentDropdown(data.recentNotes);
+      }
+    } catch (err) {
+      showAlert('Gagal memuat data awal dari Sheets: ' + err.message, 'error');
+    }
+  }
+
+  async function handleSave(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSave');
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan ke Google Sheets...';
+
+    const payload = {
+      noNota: document.getElementById('noNota').value,
+      tanggal: document.getElementById('tanggal').value,
+      kepada: document.getElementById('kepada').value,
+      layananItem: document.getElementById('layananItem').value,
+      noPelangganId: document.getElementById('noPelangganId').value,
+      atasNama: document.getElementById('atasNama').value,
+      periodeKet: document.getElementById('periodeKet').value,
+      nominalTagihan: document.getElementById('nominalTagihan').value,
+      biayaAdmin: document.getElementById('biayaAdmin').value,
+      status: document.getElementById('status').value
+    };
+
+    try {
+      const res = await fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+
+      if (result.status === 'success') {
+        showAlert(result.message + ' Siap cetak atau klik Transaksi Baru.', 'success');
+        latestAutoNoNota = result.nextNoNota;
+        await refreshInitialData();
+      } else {
+        showAlert('Gagal menyimpan: ' + result.message, 'error');
+      }
+    } catch (err) {
+      showAlert('Kesalahan jaringan saat menyimpan: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Simpan ke Google Sheets';
+    }
+  }
+
+  window.onload = function() {
+    setTodayDate();
+    updatePreview();
+    refreshInitialData();
+  };
+</script>
+</body>
+</html>
